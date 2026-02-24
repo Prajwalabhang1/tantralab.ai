@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:14-alpine
+    container_name: tantrayan-postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+      POSTGRES_DB: automation_platform
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U admin -d automation_platform" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: tantrayan-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # tantrayan.ai API Server
+  api-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tantrayan-api
+    ports:
+      - "3000:3000"
+    environment:
+      # Server
+      NODE_ENV: production
+      PORT: 3000
+
+      # Database
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: admin
+      DB_PASSWORD: admin123
+      DB_NAME: automation_platform
+      DB_POOL_SIZE: 20
+      DB_POOL_MIN: 2
+
+      # Redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+      # JWT
+      JWT_SECRET: tantrayan-super-secret-key-change-in-production
+
+      # Multi-Instance
+      MULTI_INSTANCE: "false"
+      INSTANCE_ID: docker-1
+
+      # Rate Limiting
+      RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_GLOBAL_MAX: 100
+      RATE_LIMIT_WINDOW_MS: 900000
+      RATE_LIMIT_USER_DAILY_MAX: 1000
+
+      # Monitoring
+      METRICS_ENABLED: "true"
+
+      # Push/WebSocket
+      PUSH_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:

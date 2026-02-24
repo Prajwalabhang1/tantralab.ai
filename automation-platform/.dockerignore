@@ -1,0 +1,23 @@
+# Docker ignore file
+node_modules
+dist
+build
+.git
+.gitignore
+*.log
+.env
+.env.local
+.DS_Store
+coverage
+*.md
+!README.md
+.vscode
+.idea
+.turbo
+*.tsbuildinfo
+pnpm-lock.yaml
+
+# Keep these
+!packages/*/package.json
+!package.json
+!pnpm-workspace.yaml
